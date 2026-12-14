@@ -1,0 +1,9 @@
+{
+  "name": "live-copy",
+  "version": "0.2.2",
+  "private": true,
+  "description": "Browser extension that copies text to the clipboard in real time as you select it.",
+  "scripts": {
+    "test": "node --test"
+  }
+}

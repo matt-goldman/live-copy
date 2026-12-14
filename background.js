@@ -14,6 +14,10 @@
 //  * Keep a capped ring buffer of pipeline events (storage.session) so the
 //    popup can show recent activity, and run diagnostic checks on demand.
 
+// Pure logic (normalizeUrl, mergeTexts) lives in core.js so it can be
+// unit-tested in Node; importScripts loads it into this worker's scope.
+importScripts("core.js");
+
 const SETTINGS_KEY = "***";
 const LOG_KEY = "***";
 const LOG_CAP = 120;
@@ -22,7 +26,7 @@ const DEFAULT_SETTINGS = {
   liveMode: false,
   minChars: 3,
   separator: "\n\n",
-  debug: true
+  debug: false
 };
 
 const bufferKey = (tabId) => `buf:${tabId}`;
@@ -41,22 +45,31 @@ async function settings() {
 
 // --- Logging ---------------------------------------------------------------
 //
-// Every entry goes to the ring buffer (always, capped at LOG_CAP). Console
-// output: errors always print; everything else only when debug is on.
-// The popup reads the ring buffer under Diagnostics.
+// Logging is OFF by default. When debug is on, info entries go to both the
+// console and a capped ring buffer (shown in the popup's Diagnostics).
+// Errors are always recorded regardless of the debug setting, so failures
+// stay diagnosable in normal use.
 
 async function log(level, scope, message, data) {
   const entry = { t: Date.now(), level, scope, message };
   if (data !== undefined) entry.data = data;
 
+  let verbose = false;
   try {
     const s = await settings();
-    if (level === "error" || s.debug) {
-      const line = `[Live Copy][${scope}] ${message}`;
-      const payload = data !== undefined ? data : "";
-      if (level === "error") console.error(line, payload);
-      else console.log(line, payload);
-    }
+    verbose = Boolean(s.debug);
+  } catch {
+    // If settings are unreadable, stay conservative and don't log.
+  }
+
+  const record = level === "error" || verbose;
+  if (!record) return;
+
+  try {
+    const line = `[Live Copy][${scope}] ${message}`;
+    const payload = data !== undefined ? data : "";
+    if (level === "error") console.error(line, payload);
+    else console.log(line, payload);
   } catch {
     // Never let logging break anything.
   }
@@ -73,15 +86,7 @@ async function log(level, scope, message, data) {
 }
 
 // --- Helpers ---------------------------------------------------------------
-
-const normalizeUrl = (href) => {
-  try {
-    const u = new URL(href);
-    return u.origin + u.pathname + u.search;
-  } catch {
-    return String(href || "");
-  }
-};
+// (normalizeUrl and mergeTexts live in core.js, imported via importScripts.)
 
 async function getBuffer(tabId) {
   const key = bufferKey(tabId);
@@ -123,18 +128,6 @@ async function markBadgeError(tabId) {
   } catch {
     // Best-effort.
   }
-}
-
-// De-duplication rules for merging a new selection into the buffer:
-//   * identical text        -> ignore
-//   * new contains old      -> replace (selection grew, e.g. shift-click extend)
-//   * old contains new      -> ignore (re-selected something already captured)
-//   * otherwise             -> append with the configured separator
-function mergeTexts(existing, incoming, separator) {
-  if (existing === incoming) return null;
-  if (incoming.includes(existing)) return incoming;
-  if (existing.includes(incoming)) return null;
-  return existing + separator + incoming;
 }
 
 // Resolve the page URL a selection belongs to. The tab's URL is authoritative
@@ -361,6 +354,17 @@ async function checkTab(tabId) {
 
 // --- Message routing -------------------------------------------------------
 
+// Privileged operations (clearing a buffer, running diagnostics, test
+// clipboard writes) are accepted only from the extension's own pages — never
+// from a page's content script. `sender.tab` is present only on messages from
+// content scripts; it is undefined for messages from extension pages (popup,
+// offscreen). This is defence in depth: the current content script sends none
+// of these, but it stops a future change (or a compromised frame) from poking
+// at other tabs.
+function fromExtensionPage(sender) {
+  return !sender || sender.tab == null;
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg.type !== "string") return undefined;
 
@@ -375,7 +379,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return true; // Keep the channel open for the async response.
 
     case "clear-buffer": {
-      const tabId = msg.tabId != null ? msg.tabId : sender.tab && sender.tab.id;
+      if (!fromExtensionPage(sender)) {
+        sendResponse({ ok: false, error: "Not permitted." });
+        return undefined;
+      }
+      const tabId = msg.tabId;
       if (tabId == null) {
         sendResponse({ ok: false, error: "No tab to clear." });
         return undefined;
@@ -405,12 +413,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return undefined;
 
     case "check-tab":
+      if (!fromExtensionPage(sender)) {
+        sendResponse({ ok: false, error: "Not permitted." });
+        return undefined;
+      }
       checkTab(msg.tabId)
         .then(sendResponse)
         .catch((err) => sendResponse({ ok: false, error: String(err) }));
       return true;
 
     case "test-clipboard": {
+      if (!fromExtensionPage(sender)) {
+        sendResponse({ ok: false, error: "Not permitted." });
+        return undefined;
+      }
       const text = "Live Copy clipboard test — if this text is in your clipboard, the write path works.";
       writeClipboard(text).then((res) => {
         log(res.ok ? "info" : "error", "bg", "clipboard test write", res.ok ? "ok" : res.error);

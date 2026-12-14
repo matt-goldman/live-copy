@@ -9,7 +9,7 @@ const DEFAULT_SETTINGS = {
   liveMode: false,
   minChars: 3,
   separator: "\n\n",
-  debug: true
+  debug: false
 };
 
 const SEPARATORS = {

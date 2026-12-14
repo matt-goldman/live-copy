@@ -24,13 +24,14 @@ content.js ──selection──▶ background.js ──▶ chrome.storage.sessi
   selection to the page using the *tab's* URL, so cross-frame selections on
   one page merge into a single buffer.
 - **`background.js`** — owns a per-tab buffer in `chrome.storage.session`,
-  applies the de-duplication rules below, updates the toolbar badge, and in
-  live mode asks an offscreen document to write to the clipboard.
-- **`offscreen.html/js`** — a tiny Chromium-only document whose only job is
-  `navigator.clipboard.writeText()`. Extension pages holding the
-  `clipboardWrite` permission can write **without a user gesture**, which is
-  what makes real-time copying possible (a content script reacting
-  passively to selection events cannot).
+  applies the de-duplication rules (pure logic in `core.js`), updates the
+  toolbar badge, and in live mode writes the buffer to the clipboard.
+- **`offscreen.html/js`** — the clipboard-write fallback. On Chrome 157+ the
+  service worker writes directly (it holds `clipboardWrite`, so no user
+  gesture is needed); older versions route the write through an offscreen
+  document, which uses `document.execCommand('copy')` because offscreen
+  documents can never be focused and the async Clipboard API always fails
+  there.
 - **`popup.html/js/css`** — shows the current tab's buffer, with **Copy**
   (the always-works manual fallback), **Clear**, the live-mode toggle, and
   settings.
@@ -93,10 +94,41 @@ shown when the extension is loaded; it persists until the extension is
 uninstalled or disabled. (Prompting would only become a concern if we wrote
 to the clipboard from *page* context, which we deliberately don't.)
 
+## Privacy & security
+
+Live Copy is designed so that captured text never leaves your device:
+
+- **What it captures:** only the text you select on pages you visit, and only
+  when you make a selection. It does not capture `<input>`/`<textarea>`
+  contents (those are not covered by `window.getSelection()`), browsing
+  history, or anything else.
+- **Where it is stored:** the selection buffer lives in
+  `chrome.storage.session`, which is **memory-only** — never written to disk,
+  and cleared when the browser exits. Only settings (live-mode toggle,
+  separator, min length, debug flag) persist in `chrome.storage.local`; no
+  captured text is ever persisted.
+- **No network access:** the extension makes **zero network requests**. There
+  is no server, no analytics, no telemetry, and no `host_permissions` beyond
+  the content-script match — captured text cannot leave your machine.
+- **No inbound page access:** `externally_connectable` is not set, so web
+  pages cannot message the extension. Only Live Copy's own content script
+  (injected by the manifest) talks to the background worker, and privileged
+  background operations (clear buffer, diagnostics, test write) are
+  restricted to the extension's own pages.
+- **Clipboard:** the extension **writes** plain text to the clipboard (in live
+  mode) and **never reads** it. It never injects HTML or scripts — only text.
+- **URLs:** the buffer is keyed by page URL (hash fragment stripped) so the
+  extension can tell "same page" from "different page". Query strings are
+  retained for correct page identity; a URL's query parameters could therefore
+  appear in the in-memory diagnostic log, but this never touches disk.
+
+If you believe you have found a security issue, please see [SECURITY.md](SECURITY.md).
+
 ## Debugging & diagnostics
 
-- **Verbose logging** is controlled by the `debug` setting (on by default
-  for now; toggle it under the popup's **Diagnostics** section).
+- **Verbose logging** is controlled by the `debug` setting (**off by
+  default**; toggle it under the popup's **Diagnostics** section). Errors are
+  always recorded; info-level logs appear only when debug is on.
 - Where logs appear:
   - **Page console** (DevTools): content-script messages prefixed
     `[Live Copy][content]` — injection confirmation, each selection
@@ -110,8 +142,9 @@ to the clipboard from *page* context, which we deliberately don't.)
   `storage.session` writability, offscreen API availability, the current
   settings, and — most importantly — whether the content script is actually
   injected (via a ping with a timeout).
-- **Test clipboard write** exercises the offscreen write path in isolation
-  (it overwrites the clipboard contents with a test string).
+- **Test clipboard write** exercises the clipboard write path in isolation
+  (direct service-worker write on Chrome 157+, offscreen fallback otherwise);
+  it overwrites the clipboard contents with a test string.
 - If "Run checks" reports the content script is not responding, likely
   causes are: a restricted page scheme (`chrome://`, the web store), an
   enterprise policy blocking injection, or the extension being disabled for
@@ -149,14 +182,27 @@ to the clipboard from *page* context, which we deliberately don't.)
 
 ```
 manifest.json     MV3 manifest (permissions, content script, action, SW)
+core.js           Pure logic (normalizeUrl, mergeTexts) — shared with the tests
 content.js        Selection watcher (debounced selectionchange)
-background.js     Buffer owner: dedupe rules, badge, navigation reset, live writes
-offscreen.html    Clipboard-worker document (Chromium)
-offscreen.js      Handles clipboard-write messages
+background.js     Buffer owner: dedupe, badge, navigation reset, live writes
+offscreen.html    Clipboard-write fallback document (Chromium < 157)
+offscreen.js      Handles clipboard-write messages (execCommand fallback)
 popup.html        Popup UI
 popup.css         Popup styles
 popup.js          Popup logic: render buffer, copy/clear, settings, live toggle
+tests/            Node unit tests for core.js
+package.json      Dev-only (test script); the extension has no runtime deps
 ```
+
+## Development
+
+- **No runtime dependencies.** The extension is plain JavaScript loaded
+  directly by the browser; `package.json` exists only for the test script.
+- **Run the tests:** `npm test` (Node's built-in test runner, no install
+  step). The suite covers the pure logic in `core.js` — the de-duplication
+  rules and URL normalization that decide how selections merge.
+- **Load it:** follow the install steps above; after changing code, reload the
+  extension in `chrome://extensions` and reload any open pages.
 
 ## AI Disclosure Statement
 

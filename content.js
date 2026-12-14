@@ -13,7 +13,7 @@
 (() => {
   const DEBOUNCE_MS = 200;
   const SETTINGS_KEY = "***";
-  const DEFAULTS = { debug: true };
+  const DEFAULTS = { debug: false };
 
   let timer = null;
   let debug = DEFAULTS.debug;
