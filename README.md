@@ -207,8 +207,9 @@ package.json      Dev-only (test script); the extension has no runtime deps
 ## AI Disclosure Statement
 
 Pretty much 100% vibe coded. I created the repo, gave the agent a prompt, and then tested
-what it build, and provided feedback and diagnostics to help iterate until it worked. With
-that said I fed it much of the design and architecture, and just let it write the code.    
+what it built, and provided feedback and diagnostics to help iterate until it worked. With
+that said I fed it much of the design and architecture, so I effectively designed the solution,
+but I didn't write any of the code.
 
 Built entirely offline using Qwen4-35B-A3B-NVFP4 in [Basalt](https://github.com/jesdga95/basalt)
 and [OpenCode](https://opencode.ai/).
