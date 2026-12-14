@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Live Copy",
+  "version": "0.2.2",
+  "description": "Captures text as you select it into a per-page buffer and, optionally, copies it to the clipboard in real time. Includes a manual copy fallback.",
+  "permissions": [
+    "storage",
+    "clipboardWrite",
+    "offscreen",
+    "tabs",
+    "webNavigation"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Live Copy",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "live-copy@example.com",
+      "strict_min_version": "115.0"
+    }
+  }
+}

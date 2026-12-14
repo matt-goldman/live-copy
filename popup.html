@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>Live Copy</h1>
+    <label class="toggle">
+      <input type="checkbox" id="live">
+      <span>Live clipboard</span>
+    </label>
+  </header>
+
+  <p id="meta" class="meta"></p>
+
+  <pre id="text" class="buffer" tabindex="0"></pre>
+
+  <div class="buttons">
+    <button id="copy" class="primary" disabled>Copy</button>
+    <button id="clear" disabled>Clear</button>
+  </div>
+
+  <p id="status" class="status" role="status"></p>
+
+  <details>
+    <summary>Settings</summary>
+    <div class="settings">
+      <label>
+        Min. selection length
+        <input type="number" id="minChars" min="1" max="1000" step="1">
+      </label>
+      <label>
+        Separator between selections
+        <select id="separator">
+          <option value="paragraph">Blank line</option>
+          <option value="newline">New line</option>
+          <option value="space">Space</option>
+        </select>
+      </label>
+    </div>
+  </details>
+
+  <details id="diag">
+    <summary>Diagnostics</summary>
+    <div class="settings">
+      <label>
+        Verbose logging
+        <input type="checkbox" id="debug">
+      </label>
+    </div>
+    <div class="buttons">
+      <button id="runChecks">Run checks</button>
+      <button id="testClipboard" title="Writes a test string to the clipboard, overwriting its current contents">Test clipboard write</button>
+    </div>
+    <ul id="checkResults" class="checks"></ul>
+    <pre id="recentLog" class="recent"></pre>
+  </details>
+
+  <script src="popup.js"></script>
+</body>
+</html>

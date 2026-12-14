@@ -1,0 +1,8 @@
+# Local scratch space for debugging artifacts (console dumps, logs, etc.).
+# Never committed.
+scratch/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp

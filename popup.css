@@ -1,0 +1,237 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  width: 360px;
+  margin: 0;
+  padding: 12px 14px 14px;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 13px;
+  color: #1f2937;
+  background: #ffffff;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.meta {
+  margin: 0 0 6px;
+  min-height: 1em;
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.buffer {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #f9fafb;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.buffer:empty::before {
+  content: "Nothing captured yet. Select some text on the page.";
+  color: #9ca3af;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+
+button {
+  flex: 1;
+  padding: 7px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #ffffff;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.primary {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #ffffff;
+}
+
+button.primary:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.status {
+  margin: 8px 0 0;
+  min-height: 1em;
+  font-size: 11px;
+  color: #059669;
+}
+
+details {
+  margin-top: 10px;
+}
+
+summary {
+  font-size: 12px;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.settings label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.settings input,
+.settings select {
+  padding: 4px 6px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.settings input[type="number"] {
+  width: 70px;
+}
+
+#diag .buttons {
+  margin-top: 8px;
+}
+
+.checks {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 11px;
+}
+
+.checks li {
+  padding: 2px 0;
+  word-break: break-word;
+}
+
+.checks li.fail {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.recent {
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  max-height: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #f9fafb;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.4;
+  color: #374151;
+}
+
+.recent:empty::before {
+  content: "No log entries yet — select some text, or run checks.";
+  color: #9ca3af;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #111827;
+    color: #e5e7eb;
+  }
+
+  .buffer {
+    background: #1f2937;
+    border-color: #374151;
+  }
+
+  .buffer:empty::before {
+    color: #6b7280;
+  }
+
+  button {
+    background: #1f2937;
+    border-color: #374151;
+    color: #e5e7eb;
+  }
+
+  button:hover:not(:disabled) {
+    background: #273449;
+  }
+
+  .meta,
+  summary {
+    color: #9ca3af;
+  }
+
+  .settings input,
+  .settings select {
+    background: #1f2937;
+    border-color: #374151;
+    color: #e5e7eb;
+  }
+
+  .checks li.fail {
+    color: #f87171;
+  }
+
+  .recent {
+    background: #1f2937;
+    border-color: #374151;
+    color: #d1d5db;
+  }
+
+  .recent:empty::before {
+    color: #6b7280;
+  }
+}
